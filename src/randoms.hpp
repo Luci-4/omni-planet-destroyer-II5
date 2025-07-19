@@ -1,10 +1,10 @@
 #pragma once
 #include <random>
 
-class Randoms
+class Random
 {
 public:
-    Randoms() = delete;
+    Random() = delete;
 
     static bool choice()
     {

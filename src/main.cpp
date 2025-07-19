@@ -100,24 +100,25 @@ private:
             camera_.zoom = std::clamp(expf(logf(camera_.zoom)+scale), 0.125f, 64.0f);
         }
         camera_.target = player.position;
+
+        std::optional<Vector2> current_mouse_position{};
         if (player_state_.flags.is_left_mouse_down)
         {
             auto const screen_position {GetMousePosition()};
-            auto const mouse_world_position {GetScreenToWorld2D(screen_position, camera_)};
+            current_mouse_position = GetScreenToWorld2D(screen_position, camera_);
             if (player_state_.flags.debug_render)
             {
-                std::string const pos_text {"Pos x: " + std::to_string(mouse_world_position.x) + " y: " + std::to_string(mouse_world_position.y)};
+                std::string const pos_text {"Pos x: " + std::to_string(current_mouse_position->x) + " y: " + std::to_string(current_mouse_position->y)};
                 DrawText(pos_text.c_str(), screen_position.x, screen_position.y, 20, RED);
             }
-            world_->spawn_water(mouse_world_position);
         }
-        world_->update(delta);
+        world_.update(delta, current_mouse_position);
         player.update(delta);
     }
     
     void debug_render() const
     {
-        world_->debug_grid();
+        world_.debug_grid();
     }
 
     void render() const
@@ -132,7 +133,7 @@ private:
     void world_render() const
     {
         BeginMode2D(camera_);
-        world_->render();
+        world_.render();
         player.render();
         if (player_state_.flags.debug_render)
         {
@@ -147,17 +148,19 @@ private:
         DrawFPS(0, 0);
         std::string const player_pos_text {"Player position x: " + std::to_string(player.position.x) + " y: " + std::to_string(player.position.y)};
         DrawText(player_pos_text.c_str(), 0, 21, 20, RED);
+        DrawText("Press R to enable debug render", 0, 40, 20, GREEN);
     }
  
     Player player;
     PlayerSetState player_state_;
-    std::unique_ptr<PhysicalWorld> world_{std::make_unique<PhysicalWorld>()};
+    PhysicalWorld world_{Vector2{0.f, 0.f}};
     Camera2D camera_{};
 };
 
 
 int main()
 {
+
     Game game;
     game.run();
 }
