@@ -1,2 +1,4 @@
 .cache/
 build/
+Testing/
+compile_commands.json
