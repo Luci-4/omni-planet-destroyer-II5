@@ -1,12 +1,13 @@
 #pragma once
-#include "constants.hpp"
-#include <optional>
-#include <raylib.h>
 #include <array>
+#include <raylib.h>
 #include <memory>
+#include <optional>
+#include "constants.hpp"
 #include "strong_alias.hpp"
 
-// TODO(ig): move almost all of those defs to the cpp
+DECLARE_STRONG_TYPE(uint32_t, XIndex, alias::properties::All);
+DECLARE_STRONG_TYPE(uint32_t, YIndex, alias::properties::All);
 
 enum class ElementType : uint8_t
 {
@@ -38,15 +39,12 @@ struct AtomicParticle
     bool moved{false};
 };
 
-DECLARE_STRONG_TYPE(uint32_t, XIndex, alias::properties::All);
-DECLARE_STRONG_TYPE(uint32_t, YIndex, alias::properties::All);
-
 using GridIndex = std::pair<YIndex, XIndex>;
 
 class Grid
 {
-    // TODO It works, but I don't like it - it is too verbose and lacks iterator support
-    static constexpr uint32_t ELEMENT_SIZE {6};
+    // TODO This class works, but I don't like it - it is too verbose and lacks iterator support
+    static constexpr uint32_t ELEMENT_SIZE {5};
 
     // Those values are temporal and the limited board works well in a testing stage
     static constexpr uint32_t X_ELEMENT_COUNT {SCREEN_WIDTH / ELEMENT_SIZE};
@@ -94,30 +92,3 @@ private:
     Vector2 const offset_;
     std::unique_ptr<Storage> storage_{std::make_unique<Storage>()};
 };
-
-class PhysicalWorld
-{
-public:
-    explicit PhysicalWorld(Vector2 const& offset): grid_{offset} {}
-
-    void update(float const delta, std::optional<Vector2> const& position);
-    void render() const;
-    void debug_grid() const;
-private:
-    void add_water(Vector2 const& position);
-    void move_particle(GridIndex const& index);
-
-    void move_sand(GridIndex const& from);
-    void move_water(GridIndex const& from);
-
-    bool move_down(GridIndex const& from);
-    bool move_left(GridIndex const& from);
-    bool move_right(GridIndex const& from);
-    bool move_diagonal_left(GridIndex const& from);
-    bool move_diagonal_right(GridIndex const& from);
-
-    bool move(GridIndex const& from, GridIndex const& to);
-
-    Grid grid_;
-};
-

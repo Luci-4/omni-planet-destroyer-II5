@@ -8,7 +8,7 @@ Testing -> cd build && ctest
 
 
 # Roadmap
-[] Elemental sand/water/gas simulation
-[] Box2d interactions 
-[] UI system
-[] CMake commands
+1. Elemental sand/water/gas simulation
+2. Box2d interactions 
+3. UI system
+4. CMake commands

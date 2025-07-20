@@ -6,7 +6,8 @@
 #include <memory>
 #include <algorithm>
 #include <math.h>
-#include "world.hpp"
+#include "world/world.hpp"
+#include <spdlog/spdlog.h>
 
 struct Player 
 {
@@ -43,8 +44,9 @@ struct iVec2
 struct PlayerSetState
 {
     struct {
-        bool debug_render: 1 {true};
-        bool is_left_mouse_down: 1 {false};
+        bool debug_render: 1 {false};
+        bool is_left_button_down: 1 {false};
+        bool was_right_button_pressed: 1 {false};
     } flags;
     float wheel{0.f};
 };
@@ -60,11 +62,7 @@ public:
 
     void run()
     {
-        camera_.target = player.position;
-        camera_.offset = {SCREEN_WIDTH / 2.f, SCREEN_HEIGHT / 2.f};
-        camera_.rotation = 0.f;
-        camera_.zoom = 1.f;
-
+        camera_ = get_default_camera();
         while (!WindowShouldClose())
         {
             poll();
@@ -79,10 +77,17 @@ public:
     }
 
 private:
+    Camera2D get_default_camera() const
+    {
+        constexpr Vector2 offset {SCREEN_WIDTH / 2.f, SCREEN_HEIGHT / 2.f};
+        return {.offset = offset, .target = player.position, .rotation = 0.f, .zoom = 1.f};
+    }
+
     void poll()
     {
         player_state_.wheel = GetMouseWheelMove();
-        player_state_.flags.is_left_mouse_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        player_state_.flags.is_left_button_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        player_state_.flags.was_right_button_pressed = IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
         if (IsKeyPressed(KEY_R)) 
         {
             player_state_.flags.debug_render = !player_state_.flags.debug_render;
@@ -102,7 +107,7 @@ private:
         camera_.target = player.position;
 
         std::optional<Vector2> current_mouse_position{};
-        if (player_state_.flags.is_left_mouse_down)
+        if (player_state_.flags.is_left_button_down)
         {
             auto const screen_position {GetMousePosition()};
             current_mouse_position = GetScreenToWorld2D(screen_position, camera_);
@@ -112,7 +117,7 @@ private:
                 DrawText(pos_text.c_str(), screen_position.x, screen_position.y, 20, RED);
             }
         }
-        world_.update(delta, current_mouse_position);
+        world_.update(delta, current_mouse_position, player_state_.flags.was_right_button_pressed);
         player.update(delta);
     }
     
@@ -160,7 +165,6 @@ private:
 
 int main()
 {
-
     Game game;
     game.run();
 }
