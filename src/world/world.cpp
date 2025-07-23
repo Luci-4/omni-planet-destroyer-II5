@@ -1,6 +1,7 @@
 #include <spdlog/spdlog.h>
 #include "world.hpp"
 #include "randoms.hpp"
+#include <box2d/box2d.h>
 
 
 void PhysicalWorld::add_element(Vector2 const& position)
@@ -20,6 +21,9 @@ void PhysicalWorld::move_particle(GridIndex const& index)
     switch (element.type)
     {
         case ElementType::Empty: return;
+        case ElementType::Stone:
+            move_stone(index);
+            return;
         case ElementType::Sand: 
             move_sand(index);
             return;
@@ -29,27 +33,27 @@ void PhysicalWorld::move_particle(GridIndex const& index)
     }
 }
 
+void PhysicalWorld::move_stone(GridIndex const& from)
+{
+    move_down(from);
+}
+
 void PhysicalWorld::move_water(GridIndex const& from)
 {
     if (move_down(from)) return;
     if (Random::choice())
     {
-        if (move_diagonal_right(from)) return;
-        if (move_diagonal_left(from)) return;
+        if (move_diagonal_right(from) || move_diagonal_left(from)) return;
     } else {
-        if (move_diagonal_left(from)) return;
-        if (move_diagonal_right(from)) return;
+        if (move_diagonal_left(from) || move_diagonal_right(from)) return;
     }
     
     if (Random::choice())
     {
-        if (move_left(from)) return;
-        move_right(from);
+        move_left(from) || move_right(from);
         return;
     } 
-
-    if (move_right(from)) return;
-    move_left(from);
+    move_right(from) || move_left(from);
 }
 
 void PhysicalWorld::move_sand(GridIndex const& from)
@@ -94,6 +98,11 @@ bool PhysicalWorld::move_diagonal_right(GridIndex const& from)
     return move(from, {y + 1, x + 1});
 }
 
+bool PhysicalWorld::valid_move_target(AtomicParticle const& from, AtomicParticle const& to) const
+{
+    return !from.moved && ((from.type != to.type && to.type == ElementType::Water) || to.is_empty());
+}
+
 bool PhysicalWorld::move(GridIndex const& from, GridIndex const& to)
 {
     if (!grid_.valid_index(to) || !grid_.valid_index(from))
@@ -103,14 +112,13 @@ bool PhysicalWorld::move(GridIndex const& from, GridIndex const& to)
 
     auto& old_element {grid_.at(from)};
     auto& new_element {grid_.at(to)};
-    if (new_element.is_empty() && !old_element.moved)
-    {
-        new_element.type = old_element.type;
-        new_element.moved = true;
-        old_element.type = ElementType::Empty;
-        return true;
-    }
-    return false;
+    if (!valid_move_target(old_element, new_element)) return false;
+
+    auto const previous_type {new_element.type};
+    new_element.type = old_element.type;
+    new_element.moved = true;
+    old_element.type = previous_type;
+    return true;
 }
 
 void PhysicalWorld::update(float const delta, std::optional<Vector2> const& position, bool const alternate_type)

@@ -13,6 +13,7 @@ enum class ElementType : uint8_t
 {
     Empty,
     Water,
+    Stone,
     Sand
 };
 
@@ -23,6 +24,7 @@ inline Color element_color(ElementType type)
         case ElementType::Empty: return BLANK;
         case ElementType::Water: return BLUE;
         case ElementType::Sand: return YELLOW;
+        case ElementType::Stone: return DARKGRAY;
     }
     return BLANK;
 }
