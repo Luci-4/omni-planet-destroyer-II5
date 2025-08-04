@@ -1,94 +1,104 @@
 #include "game.hpp"
 #include <algorithm>
 #include <cmath>
+#include <spdlog/spdlog.h>
+#include "ui.hpp"
+#include "renderer.hpp"
 
-
-void Player::update(float const delta) 
+namespace game
 {
-    auto const diff {SPEED * delta};
-    if (IsKeyDown(KEY_W)) position.y -= diff;
-    if (IsKeyDown(KEY_S)) position.y += diff;
-    if (IsKeyDown(KEY_A)) position.x -= diff;
-    if (IsKeyDown(KEY_D)) position.x += diff;
+
+namespace 
+{
+
+constexpr Camera2D get_default_camera()
+{
+    constexpr Vector2 offset {constants::SCREEN_WIDTH / 2.f, constants::SCREEN_HEIGHT / 2.f};
+    return {.offset = offset, .target = {}, .rotation = 0.f, .zoom = 1.f};
 }
 
+Vector2 calculate_player_movement(float const delta, std::vector<input::Event> const& events)
+{
+    Vector2 movement {0.f, 0.f};
+    auto const diff {delta * constants::PLAYER_SPEED};
+    for (auto& event : events)
+    {
+        switch (event)
+        {
+            case input::Event::MoveUp: movement.y -= diff; break;
+            case input::Event::MoveDown: movement.y += diff; break;
+            case input::Event::MoveRight: movement.x += diff; break;
+            case input::Event::MoveLeft: movement.x -= diff; break;
+            default: break;
+        }
+    }
+    return movement;
+}
+
+} // namespace 
 
 void Player::render() const
 {
-    DrawRectangle(position.x, position.y, 10, 10, RED);
+    // Use meters in the game code and convert them to pixels only in the rendering part
+    // TODO add struct wrappers on meters and pixels with _m/_p suffix operators
+    DrawRectangle(position.x, position.y, constants::to_pixels(0.5), constants::to_pixels(1.9), RED);
 }
 
-Game::Game()
+Game::Game(): camera_{get_default_camera()}
 {
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Are you sure?");
+    InitWindow(constants::SCREEN_WIDTH, constants::SCREEN_HEIGHT, "Are you sure?");
     SetTargetFPS(60);
 }
 
-Game:: ~Game()
+Game::~Game()
 {
     CloseWindow();
 }
 
 void Game::run()
 {
-    camera_ = get_default_camera();
     while (!WindowShouldClose())
     {
-        poll();
-        update();
+        const auto in {input::poll()};
+        if (in.debug_change)
+        {
+            debug_render_ = !debug_render_;
+        }
+        update(in);
         render();
     }
 }
 
-void Game::poll()
+void Game::update(input::Input const& events)
 {
-    player_state_.wheel = GetMouseWheelMove();
-    player_state_.flags.is_left_button_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
-    player_state_.flags.was_right_button_pressed = IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
-    if (IsKeyPressed(KEY_R)) 
+    float const delta {GetFrameTime()};
+    if (delta > constants::TIME_STEP)
     {
-        player_state_.flags.debug_render = !player_state_.flags.debug_render;
+        spdlog::warn("Exceeding step time by: {}s", delta - constants::TIME_STEP);
     }
-}
 
-void Game::update()
-{
-    float const delta {GetFrameTime()}; 
-
-    if (player_state_.wheel != 0.f)
+    if (events.wheel != 0.f)
     {
-        float scale = 0.2f * player_state_.wheel;
-        camera_.zoom = std::clamp(expf(logf(camera_.zoom)+scale), 0.125f, 64.0f);
+        float scale = 0.2f * events.wheel;
+        camera_.zoom = std::clamp(expf(logf(camera_.zoom) + scale), 0.125f, 64.0f);
     }
     camera_.target = player.position;
 
-    std::optional<Vector2> current_mouse_position{};
-    if (player_state_.flags.is_left_button_down)
-    {
-        auto const screen_position {GetMousePosition()};
-        current_mouse_position = GetScreenToWorld2D(screen_position, camera_);
-        if (player_state_.flags.debug_render)
-        {
-            std::string const pos_text {"Pos x: " + std::to_string(current_mouse_position->x) + " y: " + std::to_string(current_mouse_position->y)};
-            DrawText(pos_text.c_str(), screen_position.x, screen_position.y, 20, RED);
-        }
-    }
-    world_.update(delta, current_mouse_position, player_state_.flags.was_right_button_pressed);
-    player.update(delta);
+    // world_.update(delta, current_mouse_position, player_state_.flags.was_right_button_pressed);
+    world_.update(delta);
+
+    auto [x_offset, y_offset] = calculate_player_movement(delta, events.events);
+    player.position.x += x_offset;
+    player.position.y += y_offset;
 }
 
-
-void Game::debug_render() const
-{
-    world_.debug_grid();
-}
 
 void Game::render() const
 {
     BeginDrawing();
     ClearBackground(SKYBLUE);
-    world_render();
-    ui_render();
+    rendering::render({}); // world_render <---- finished refactoring here
+    rendering::ui(player.position);
     EndDrawing();
 }
 
@@ -97,18 +107,14 @@ void Game::world_render() const
     BeginMode2D(camera_);
     world_.render();
     player.render();
-    if (player_state_.flags.debug_render)
+    if (debug_render_)
     {
         debug_render();
     }
-    DrawText("This is the 0,0 point", 0, 0, 10, RED);
+    DrawText("This is the 0,0 point", 0, 0, 20, RED);
     EndMode2D();
 }
 
-void Game::ui_render() const
-{
-    DrawFPS(0, 0);
-    std::string const player_pos_text {"Player position x: " + std::to_string(player.position.x) + " y: " + std::to_string(player.position.y)};
-    DrawText(player_pos_text.c_str(), 0, 21, 20, RED);
-    DrawText("Press R to enable debug render", 0, 40, 20, GREEN);
-}
+
+} // namespace game
+ 

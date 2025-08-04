@@ -21,5 +21,5 @@ public:
 
 class nontransferable : public noncopyable, public nonmovable {};
 
-}
+} // namespace utils
 

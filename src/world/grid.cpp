@@ -49,12 +49,13 @@ void Grid::debug_render() const
     for (YIndex y_index{}, total_width {++width()}; y_index < total_width; ++y_index)
     {
         auto const row_positon {y_index.get() * ELEMENT_SIZE + offset_.y};
-        DrawLine(offset_.x, row_positon, SCREEN_WIDTH, row_positon, DARKGRAY);
+        DrawLine(offset_.x, row_positon, constants::SCREEN_WIDTH, row_positon, DARKGRAY);
     }
     
     for (XIndex x_index{}, total_height{++height()}; x_index < total_height; ++x_index)
     {
         auto const column_position {x_index.get() * ELEMENT_SIZE + offset_.x};
-        DrawLine(column_position, offset_.y, column_position, SCREEN_HEIGHT, DARKGRAY);
+        DrawLine(column_position, offset_.y, column_position, constants::SCREEN_HEIGHT, DARKGRAY);
     }
 }
+

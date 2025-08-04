@@ -1,6 +1,9 @@
 #pragma once
 #include <random>
 
+namespace utils
+{
+
 class Random
 {
 public:
@@ -15,4 +18,6 @@ public:
 private:
     inline static std::mt19937 rng{std::random_device{}()};
 };
+
+} // namespace utils
 

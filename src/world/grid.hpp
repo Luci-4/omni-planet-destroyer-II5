@@ -49,8 +49,8 @@ class Grid
     static constexpr uint32_t ELEMENT_SIZE {5};
 
     // Those values are temporal and the limited board works well in a testing stage
-    static constexpr uint32_t X_ELEMENT_COUNT {SCREEN_WIDTH / ELEMENT_SIZE};
-    static constexpr uint32_t Y_ELEMENT_COUNT {SCREEN_HEIGHT / ELEMENT_SIZE};
+    static constexpr uint32_t X_ELEMENT_COUNT {constants::SCREEN_WIDTH / ELEMENT_SIZE};
+    static constexpr uint32_t Y_ELEMENT_COUNT {constants::SCREEN_HEIGHT / ELEMENT_SIZE};
 
     using Storage = std::array<std::array<AtomicParticle, X_ELEMENT_COUNT>, Y_ELEMENT_COUNT>;
 public:
