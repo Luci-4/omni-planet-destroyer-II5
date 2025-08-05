@@ -58,9 +58,11 @@ void ObjectPositionSolver::render() const
 
             b2Vec2 current_vert = b2TransformPoint(transform, polygon.vertices[i]);
             b2Vec2 next_vert = b2TransformPoint(transform, polygon.vertices[next_idx]);
+            DrawLineV({current_vert.x, current_vert.y}, {next_vert.x, next_vert.y}, BLUE);
             
         }
     }
 }
 
 } // namespace world
+
