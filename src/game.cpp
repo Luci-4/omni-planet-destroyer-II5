@@ -39,9 +39,10 @@ Vector2 calculate_player_movement(float const delta, std::vector<input::Event> c
 
 void Player::render() const
 {
-    // Use meters in the game code and convert them to pixels only in the rendering part
-    // TODO add struct wrappers on meters and pixels with _m/_p suffix operators
-    DrawRectangle(position.x, position.y, constants::to_pixels(0.5), constants::to_pixels(1.9), RED);
+    // TODO: Use meters in the game code and convert them to pixels only in the rendering part
+    auto width = 0.5_m;
+    auto height = 1.9_m;
+    DrawRectangle(position.x, position.y, constants::meters_to_pixels(width), constants::meters_to_pixels(height), RED);
 }
 
 Game::Game(): camera_{get_default_camera()}
@@ -98,6 +99,7 @@ void Game::render() const
     BeginDrawing();
     ClearBackground(SKYBLUE);
     rendering::render({}); // world_render <---- finished refactoring here
+    world_render();
     rendering::ui(player.position);
     EndDrawing();
 }
