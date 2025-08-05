@@ -102,6 +102,10 @@ void Game::render() const
     EndDrawing();
 }
 
+void Game::debug_render() const {
+
+}
+
 void Game::world_render() const
 {
     BeginMode2D(camera_);
